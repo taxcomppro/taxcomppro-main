@@ -1368,42 +1368,106 @@ model TrainingCertificate {
 // ── Atlas Academy Models ─────────────────────────────────────────────────────
 
 model AcademyProfile {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  clerkUserId  String   @unique @map("clerk_user_id")
-  tcpUserId    String?  @unique @map("tcp_user_id")
-  email        String
-  fullName     String   @map("full_name")
-  role         String   @default("LEARNER")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clerkUserId   String   @unique @map("clerk_user_id")
+  tcpUserId     String?  @unique @map("tcp_user_id")
+  email         String
+  fullName      String   @map("full_name")
+  role          String   @default("LEARNER")
+  platformAdmin Boolean  @default(false) @map("platform_admin")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
-  organizations       AcademyOrganization[]    @relation("OrganizationOwner")
-  memberships         AcademyMembership[]
-  purchasedLicenses   AcademyLicense[]         @relation("PurchaserProfile")
-  invitationsSent     AcademyInvitation[]      @relation("InvitedBy")
-  assignments         AcademyAssignment[]
-  exerciseSubmissions AcademyExerciseSubmission[]
-  courseDayProgress   AcademyCourseDayProgress[]
-  auditLogs           AcademyAuditLog[]        @relation("ActorProfile")
+  organizations          AcademyOrganization[]         @relation("OrganizationOwner")
+  primaryAdminOrgs       AcademyOrganization[]         @relation("PrimaryOrgAdmin")
+  memberships            AcademyMembership[]
+  purchasedLicenses      AcademyLicense[]              @relation("PurchaserProfile")
+  invitationsSent        AcademyInvitation[]           @relation("InvitedBy")
+  orgInvitationsSent     AcademyOrgInvitation[]        @relation("OrgInvitedBy")
+  orgInvitationsAccepted AcademyOrgInvitation[]        @relation("OrgAcceptedBy")
+  brandingUpdates        AcademyOrganizationBranding[] @relation("BrandingUpdatedBy")
+  productPolicyUpdates   AcademyOrgProductPolicy[]     @relation("PolicyUpdatedBy")
+  seatAllocationsGiven   AcademySeatAllocation[]       @relation("SeatAllocatedBy")
+  assignments            AcademyAssignment[]           @relation("AssignmentLearner")
+  assignmentsAssignedBy  AcademyAssignment[]           @relation("AssignmentAssignedBy")
+  orders                 AcademyOrder[]                @relation("OrderBuyer")
+  exerciseSubmissions    AcademyExerciseSubmission[]
+  courseDayProgress      AcademyCourseDayProgress[]
+  auditLogs              AcademyAuditLog[]             @relation("ActorProfile")
 
   @@map("academy_profiles")
 }
 
 model AcademyOrganization {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name           String
-  ownerProfileId String   @map("owner_profile_id") @db.Uuid
-  logoUrl        String?  @map("logo_url")
-  createdAt      DateTime @default(now()) @map("created_at")
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String
+  ownerProfileId        String    @map("owner_profile_id") @db.Uuid
+  logoUrl               String?   @map("logo_url")
+  organizationType      String    @default("ERO_OFFICE") @map("organization_type")
+  parentOrganizationId  String?   @map("parent_organization_id") @db.Uuid
+  status                String    @default("ACTIVE")
+  academySlug           String?   @unique @map("academy_slug")
+  primaryAdminProfileId String?   @map("primary_admin_profile_id") @db.Uuid
+  contactName           String?   @map("contact_name")
+  contactEmail          String?   @map("contact_email")
+  contactPhone          String?   @map("contact_phone")
+  brandingEntitlement   Boolean   @default(false) @map("branding_entitlement")
+  resellerEnabled       Boolean   @default(false) @map("reseller_enabled")
+  suspensionPolicy      Json?     @map("suspension_policy")
+  suspendedAt           DateTime? @map("suspended_at")
+  archivedAt            DateTime? @map("archived_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at")
 
-  owner       AcademyProfile      @relation("OrganizationOwner", fields: [ownerProfileId], references: [id])
-  locations   AcademyLocation[]
-  memberships AcademyMembership[]
-  licenses    AcademyLicense[]
-  invitations AcademyInvitation[]
-  auditLogs   AcademyAuditLog[]
+  owner                   AcademyProfile               @relation("OrganizationOwner", fields: [ownerProfileId], references: [id])
+  primaryAdmin            AcademyProfile?              @relation("PrimaryOrgAdmin", fields: [primaryAdminProfileId], references: [id])
+  parentOrganization      AcademyOrganization?         @relation("OrganizationHierarchy", fields: [parentOrganizationId], references: [id], onDelete: Restrict)
+  childOrganizations      AcademyOrganization[]        @relation("OrganizationHierarchy")
+  branding                AcademyOrganizationBranding?
+  locations               AcademyLocation[]
+  memberships             AcademyMembership[]
+  productPolicies         AcademyOrgProductPolicy[]
+  licenses                AcademyLicense[]             @relation("OrgLicenses")
+  purchasedLicenses       AcademyLicense[]             @relation("PurchasingOrgLicenses")
+  beneficiaryLicenses     AcademyLicense[]             @relation("BeneficiaryOrgLicenses")
+  outgoingSeatAllocations AcademySeatAllocation[]      @relation("AllocatingOrg")
+  incomingSeatAllocations AcademySeatAllocation[]      @relation("ReceivingOrg")
+  invitations             AcademyInvitation[]
+  orgInvitations          AcademyOrgInvitation[]
+  purchasingOrders        AcademyOrder[]               @relation("OrderPurchasingOrg")
+  beneficiaryOrders       AcademyOrder[]               @relation("OrderBeneficiaryOrg")
+  sellerOrders            AcademyOrder[]               @relation("OrderSellerOrg")
+  auditLogs               AcademyAuditLog[]
 
+  @@index([parentOrganizationId])
+  @@index([organizationType, status])
   @@map("academy_organizations")
+}
+
+model AcademyOrganizationBranding {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String   @unique @map("organization_id") @db.Uuid
+  mode               String   @default("INHERIT")
+  academyName        String?  @map("academy_name")
+  businessName       String?  @map("business_name")
+  logoUrl            String?  @map("logo_url")
+  officeDisplayName  String?  @map("office_display_name")
+  officeLogoUrl      String?  @map("office_logo_url")
+  primaryColor       String?  @map("primary_color")
+  accentColor        String?  @map("accent_color")
+  welcomeMessage     String?  @map("welcome_message")
+  supportEmail       String?  @map("support_email")
+  supportPhone       String?  @map("support_phone")
+  invitationFooter   String?  @map("invitation_footer")
+  approved           Boolean  @default(true)
+  updatedByProfileId String?  @map("updated_by_profile_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at")
+
+  organization AcademyOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  updatedBy    AcademyProfile?     @relation("BrandingUpdatedBy", fields: [updatedByProfileId], references: [id])
+
+  @@map("academy_organization_brandings")
 }
 
 model AcademyLocation {
@@ -1415,64 +1479,166 @@ model AcademyLocation {
   active         Boolean  @default(true)
   createdAt      DateTime @default(now()) @map("created_at")
 
-  organization AcademyOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  memberships  AcademyMembership[]
-  invitations  AcademyInvitation[]
-  assignments  AcademyAssignment[]
+  organization   AcademyOrganization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships    AcademyMembership[]
+  invitations    AcademyInvitation[]
+  orgInvitations AcademyOrgInvitation[]
+  assignments    AcademyAssignment[]
 
   @@unique([organizationId, name])
   @@map("academy_locations")
 }
 
 model AcademyMembership {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  profileId      String   @map("profile_id") @db.Uuid
-  role           String
-  locationId     String?  @map("location_id") @db.Uuid
-  joinedAt       DateTime @default(now()) @map("joined_at")
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String   @map("organization_id") @db.Uuid
+  profileId             String   @map("profile_id") @db.Uuid
+  role                  String
+  locationId            String?  @map("location_id") @db.Uuid
+  status                String   @default("ACTIVE")
+  hasLearnerEntitlement Boolean  @default(false) @map("has_learner_entitlement")
+  joinedAt              DateTime @default(now()) @map("joined_at")
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at")
 
   organization AcademyOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  profile      AcademyProfile      @relation(fields: [profileId],      references: [id], onDelete: Cascade)
-  location     AcademyLocation?    @relation(fields: [locationId],     references: [id])
+  profile      AcademyProfile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  location     AcademyLocation?    @relation(fields: [locationId], references: [id])
 
   @@unique([organizationId, profileId])
+  @@index([profileId, status])
   @@map("academy_memberships")
 }
 
 model AcademyProduct {
-  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  productKey  String  @unique @map("product_key")
-  title       String
-  productType String  @map("product_type")
-  active      Boolean @default(true)
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productKey             String   @unique @map("product_key")
+  title                  String
+  productType            String   @map("product_type")
+  active                 Boolean  @default(true)
+  canonicalProductKey    String?  @map("canonical_product_key")
+  domainKey              String?  @map("domain_key")
+  salesStatus            String   @default("ACTIVE") @map("sales_status")
+  supportsStaffSeats     Boolean  @default(true) @map("supports_staff_seats")
+  ownerAdminIntended     Boolean  @default(false) @map("owner_admin_intended")
+  allowedAssignmentTypes String[] @default(["LEARNER", "PREPARER"]) @map("allowed_assignment_types")
+  bundledProductKeys     String[] @default([]) @map("bundled_product_keys")
+  isLegacyAlias          Boolean  @default(false) @map("is_legacy_alias")
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at")
 
   trainingVersions  AcademyTrainingVersion[]
   licenses          AcademyLicense[]
+  orgPolicies       AcademyOrgProductPolicy[]
+  orderItems        AcademyOrderItem[]
   courseDayProgress AcademyCourseDayProgress[]
 
   @@map("academy_products")
 }
 
-model AcademyLicense {
+model AcademyOrgProductPolicy {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String   @map("organization_id") @db.Uuid
+  productId          String   @map("product_id") @db.Uuid
+  visible            Boolean  @default(false)
+  purchasable        Boolean  @default(false)
+  revision           Int      @default(1)
+  templateKey        String?  @map("template_key")
+  updatedByProfileId String?  @map("updated_by_profile_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at")
+
+  organization AcademyOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  product      AcademyProduct      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  updatedBy    AcademyProfile?     @relation("PolicyUpdatedBy", fields: [updatedByProfileId], references: [id])
+
+  @@unique([organizationId, productId])
+  @@index([productId])
+  @@map("academy_org_product_policies")
+}
+
+model AcademyOrgInvitation {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId     String    @map("organization_id") @db.Uuid
-  productId          String    @map("product_id") @db.Uuid
-  purchaserProfileId String    @map("purchaser_profile_id") @db.Uuid
-  stripeSessionId    String?   @unique @map("stripe_session_id")
-  seatsPurchased     Int       @map("seats_purchased")
-  status             String    @default("ACTIVE")
-  startsAt           DateTime  @default(now()) @map("starts_at")
-  expiresAt          DateTime? @map("expires_at")
+  invitedByProfileId String    @map("invited_by_profile_id") @db.Uuid
+  acceptedProfileId  String?   @map("accepted_profile_id") @db.Uuid
+  role               String    @default("ERO")
+  locationId         String?   @map("location_id") @db.Uuid
+  fullName           String    @map("full_name")
+  email              String
+  token              String    @unique
+  status             String    @default("SENT")
+  expiresAt          DateTime  @map("expires_at")
+  acceptedAt         DateTime? @map("accepted_at")
+  revokedAt          DateTime? @map("revoked_at")
   createdAt          DateTime  @default(now()) @map("created_at")
 
-  organization AcademyOrganization @relation(fields: [organizationId],     references: [id])
-  product      AcademyProduct      @relation(fields: [productId],           references: [id])
-  purchaser    AcademyProfile      @relation("PurchaserProfile", fields: [purchaserProfileId], references: [id])
-  invitations  AcademyInvitation[]
-  assignments  AcademyAssignment[]
+  organization    AcademyOrganization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy       AcademyProfile      @relation("OrgInvitedBy", fields: [invitedByProfileId], references: [id])
+  acceptedProfile AcademyProfile?     @relation("OrgAcceptedBy", fields: [acceptedProfileId], references: [id])
+  location        AcademyLocation?    @relation(fields: [locationId], references: [id])
+
+  @@index([organizationId, status])
+  @@index([email, status])
+  @@map("academy_org_invitations")
+}
+
+model AcademyLicense {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId            String    @map("organization_id") @db.Uuid
+  productId                 String    @map("product_id") @db.Uuid
+  purchaserProfileId        String    @map("purchaser_profile_id") @db.Uuid
+  purchasingOrganizationId  String?   @map("purchasing_organization_id") @db.Uuid
+  beneficiaryOrganizationId String?   @map("beneficiary_organization_id") @db.Uuid
+  sourceOrderId             String?   @map("source_order_id") @db.Uuid
+  stripeSessionId           String?   @unique @map("stripe_session_id")
+  seatsPurchased            Int       @map("seats_purchased")
+  allowDownstreamAllocation Boolean   @default(false) @map("allow_downstream_allocation")
+  coverageKeys              String[]  @default([]) @map("coverage_keys")
+  status                    String    @default("ACTIVE")
+  startsAt                  DateTime  @default(now()) @map("starts_at")
+  expiresAt                 DateTime? @map("expires_at")
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  organization            AcademyOrganization     @relation("OrgLicenses", fields: [organizationId], references: [id])
+  purchasingOrganization  AcademyOrganization?    @relation("PurchasingOrgLicenses", fields: [purchasingOrganizationId], references: [id])
+  beneficiaryOrganization AcademyOrganization?    @relation("BeneficiaryOrgLicenses", fields: [beneficiaryOrganizationId], references: [id])
+  sourceOrder             AcademyOrder?           @relation(fields: [sourceOrderId], references: [id])
+  product                 AcademyProduct          @relation(fields: [productId], references: [id])
+  purchaser               AcademyProfile          @relation("PurchaserProfile", fields: [purchaserProfileId], references: [id])
+  invitations             AcademyInvitation[]
+  assignments             AcademyAssignment[]
+  seatAllocations         AcademySeatAllocation[]
 
   @@map("academy_licenses")
+}
+
+model AcademySeatAllocation {
+  id                       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceLicenseId          String    @map("source_license_id") @db.Uuid
+  parentAllocationId       String?   @map("parent_allocation_id") @db.Uuid
+  allocatingOrganizationId String    @map("allocating_organization_id") @db.Uuid
+  receivingOrganizationId  String    @map("receiving_organization_id") @db.Uuid
+  allocatedByProfileId     String    @map("allocated_by_profile_id") @db.Uuid
+  quantity                 Int
+  status                   String    @default("ACTIVE")
+  startsAt                 DateTime  @default(now()) @map("starts_at")
+  expiresAt                DateTime? @map("expires_at")
+  createdAt                DateTime  @default(now()) @map("created_at")
+  updatedAt                DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  sourceLicense          AcademyLicense          @relation(fields: [sourceLicenseId], references: [id], onDelete: Cascade)
+  parentAllocation       AcademySeatAllocation?  @relation("AllocationHierarchy", fields: [parentAllocationId], references: [id])
+  childAllocations       AcademySeatAllocation[] @relation("AllocationHierarchy")
+  allocatingOrganization AcademyOrganization     @relation("AllocatingOrg", fields: [allocatingOrganizationId], references: [id])
+  receivingOrganization  AcademyOrganization     @relation("ReceivingOrg", fields: [receivingOrganizationId], references: [id])
+  allocatedBy            AcademyProfile          @relation("SeatAllocatedBy", fields: [allocatedByProfileId], references: [id])
+  invitations            AcademyInvitation[]
+  assignments            AcademyAssignment[]
+
+  @@index([sourceLicenseId])
+  @@index([receivingOrganizationId, status])
+  @@index([allocatingOrganizationId, status])
+  @@map("academy_seat_allocations")
 }
 
 model AcademyTrainingVersion {
@@ -1499,7 +1665,8 @@ model AcademyTrainingVersion {
 model AcademyInvitation {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId     String    @map("organization_id") @db.Uuid
-  licenseId          String    @map("license_id") @db.Uuid
+  licenseId          String?   @map("license_id") @db.Uuid
+  allocationId       String?   @map("allocation_id") @db.Uuid
   invitedByProfileId String    @map("invited_by_profile_id") @db.Uuid
   fullName           String    @map("full_name")
   email              String
@@ -1509,33 +1676,43 @@ model AcademyInvitation {
   status             String    @default("SENT")
   expiresAt          DateTime  @map("expires_at")
   acceptedAt         DateTime? @map("accepted_at")
+  revokedAt          DateTime? @map("revoked_at")
   createdAt          DateTime  @default(now()) @map("created_at")
 
-  organization AcademyOrganization @relation(fields: [organizationId],    references: [id], onDelete: Cascade)
-  license      AcademyLicense      @relation(fields: [licenseId],          references: [id], onDelete: Cascade)
-  invitedBy    AcademyProfile      @relation("InvitedBy", fields: [invitedByProfileId], references: [id])
-  location     AcademyLocation?    @relation(fields: [locationId],         references: [id])
+  organization AcademyOrganization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  license      AcademyLicense?        @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  allocation   AcademySeatAllocation? @relation(fields: [allocationId], references: [id], onDelete: SetNull)
+  invitedBy    AcademyProfile         @relation("InvitedBy", fields: [invitedByProfileId], references: [id])
+  location     AcademyLocation?       @relation(fields: [locationId], references: [id])
   assignments  AcademyAssignment[]
 
   @@map("academy_invitations")
 }
 
 model AcademyAssignment {
-  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  licenseId         String    @map("license_id") @db.Uuid
-  trainingVersionId String    @map("training_version_id") @db.Uuid
-  profileId         String?   @map("profile_id") @db.Uuid
-  invitationId      String?   @map("invitation_id") @db.Uuid
-  locationId        String?   @map("location_id") @db.Uuid
-  status            String    @default("INVITATION_SENT")
-  assignedAt        DateTime  @default(now()) @map("assigned_at")
-  completedAt       DateTime? @map("completed_at")
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  licenseId           String    @map("license_id") @db.Uuid
+  allocationId        String?   @map("allocation_id") @db.Uuid
+  trainingVersionId   String    @map("training_version_id") @db.Uuid
+  profileId           String?   @map("profile_id") @db.Uuid
+  invitationId        String?   @map("invitation_id") @db.Uuid
+  locationId          String?   @map("location_id") @db.Uuid
+  assignedByProfileId String?   @map("assigned_by_profile_id") @db.Uuid
+  assignmentType      String    @default("PREPARER") @map("assignment_type")
+  status              String    @default("INVITATION_SENT")
+  dueAt               DateTime? @map("due_at")
+  assignedAt          DateTime  @default(now()) @map("assigned_at")
+  completedAt         DateTime? @map("completed_at")
+  revokedAt           DateTime? @map("revoked_at")
+  revokeReason        String?   @map("revoke_reason")
 
-  license         AcademyLicense         @relation(fields: [licenseId],         references: [id], onDelete: Cascade)
-  trainingVersion AcademyTrainingVersion @relation(fields: [trainingVersionId], references: [id])
-  profile         AcademyProfile?        @relation(fields: [profileId],         references: [id])
-  invitation      AcademyInvitation?     @relation(fields: [invitationId],      references: [id])
-  location        AcademyLocation?       @relation(fields: [locationId],        references: [id])
+  license         AcademyLicense             @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  allocation      AcademySeatAllocation?     @relation(fields: [allocationId], references: [id], onDelete: SetNull)
+  trainingVersion AcademyTrainingVersion     @relation(fields: [trainingVersionId], references: [id])
+  profile         AcademyProfile?            @relation("AssignmentLearner", fields: [profileId], references: [id])
+  assignedBy      AcademyProfile?            @relation("AssignmentAssignedBy", fields: [assignedByProfileId], references: [id])
+  invitation      AcademyInvitation?         @relation(fields: [invitationId], references: [id])
+  location        AcademyLocation?           @relation(fields: [locationId], references: [id])
   videoProgress   AcademyVideoProgress?
   attempts        AcademyAssessmentAttempt[]
   acknowledgement AcademyAcknowledgement?
@@ -1543,7 +1720,82 @@ model AcademyAssignment {
   reminders       AcademyReminder[]
 
   @@unique([licenseId, profileId, trainingVersionId])
+  @@index([allocationId, status])
   @@map("academy_assignments")
+}
+
+model AcademyOrder {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber               String    @unique @map("order_number")
+  purchasingOrganizationId  String    @map("purchasing_organization_id") @db.Uuid
+  beneficiaryOrganizationId String    @map("beneficiary_organization_id") @db.Uuid
+  buyerProfileId            String    @map("buyer_profile_id") @db.Uuid
+  sellerType                String    @default("PLATFORM") @map("seller_type")
+  sellerOrganizationId      String?   @map("seller_organization_id") @db.Uuid
+  resellerAncestrySnapshot  Json      @default("[]") @map("reseller_ancestry_snapshot")
+  currency                  String    @default("usd")
+  subtotalCents             Int       @default(0) @map("subtotal_cents")
+  discountCents             Int       @default(0) @map("discount_cents")
+  totalCents                Int       @default(0) @map("total_cents")
+  couponCode                String?   @map("coupon_code")
+  termsSnapshot             Json?     @map("terms_snapshot")
+  status                    String    @default("PENDING")
+  stripeSessionId           String?   @unique @map("stripe_session_id")
+  stripePaymentIntentId     String?   @map("stripe_payment_intent_id")
+  fulfilledAt               DateTime? @map("fulfilled_at")
+  refundedAt                DateTime? @map("refunded_at")
+  createdAt                 DateTime  @default(now()) @map("created_at")
+  updatedAt                 DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  purchasingOrganization  AcademyOrganization            @relation("OrderPurchasingOrg", fields: [purchasingOrganizationId], references: [id])
+  beneficiaryOrganization AcademyOrganization            @relation("OrderBeneficiaryOrg", fields: [beneficiaryOrganizationId], references: [id])
+  buyer                   AcademyProfile                 @relation("OrderBuyer", fields: [buyerProfileId], references: [id])
+  sellerOrganization      AcademyOrganization?           @relation("OrderSellerOrg", fields: [sellerOrganizationId], references: [id])
+  items                   AcademyOrderItem[]
+  licenses                AcademyLicense[]
+  paymentEvents           AcademyProcessedPaymentEvent[]
+
+  @@index([purchasingOrganizationId, createdAt])
+  @@index([beneficiaryOrganizationId, createdAt])
+  @@map("academy_orders")
+}
+
+model AcademyOrderItem {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId                   String   @map("order_id") @db.Uuid
+  productId                 String   @map("product_id") @db.Uuid
+  productKey                String   @map("product_key")
+  title                     String
+  coverageKeys              String[] @default([]) @map("coverage_keys")
+  quantity                  Int      @default(1)
+  seatsPerUnit              Int      @default(1) @map("seats_per_unit")
+  unitAmountCents           Int      @default(0) @map("unit_amount_cents")
+  totalAmountCents          Int      @default(0) @map("total_amount_cents")
+  allowDownstreamAllocation Boolean  @default(false) @map("allow_downstream_allocation")
+  createdAt                 DateTime @default(now()) @map("created_at")
+
+  order   AcademyOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product AcademyProduct @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@map("academy_order_items")
+}
+
+model AcademyProcessedPaymentEvent {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider        String   @default("STRIPE")
+  eventId         String   @unique @map("event_id")
+  eventType       String   @map("event_type")
+  orderId         String?  @map("order_id") @db.Uuid
+  stripeSessionId String?  @map("stripe_session_id")
+  status          String   @default("PROCESSED")
+  payloadHash     String?  @map("payload_hash")
+  processedAt     DateTime @default(now()) @map("processed_at")
+
+  order AcademyOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("academy_processed_payment_events")
 }
 
 model AcademyVideoProgress {
@@ -1630,6 +1882,8 @@ model AcademyAuditLog {
   organization AcademyOrganization? @relation(fields: [organizationId], references: [id])
   actor        AcademyProfile?      @relation("ActorProfile", fields: [actorProfileId], references: [id])
 
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
   @@map("academy_audit_logs")
 }
 
