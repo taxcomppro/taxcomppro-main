@@ -62,10 +62,20 @@ export default function MyCoursesPage() {
             </h1>
             <p className="text-slate-500 mt-1">{enrollments.length} course{enrollments.length !== 1 ? "s" : ""} enrolled</p>
           </div>
-          <Link href="/courses"
-            className="flex items-center gap-2 text-sm font-bold bg-[#0a1628] text-white px-5 py-2.5 rounded-xl hover:bg-[#1a3a6b] transition-all">
-            <BookOpen className="w-4 h-4" /> Browse More
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="https://academy.taxcomppro.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-sm font-black bg-[#ffbe24] text-[#0a1628] px-5 py-2.5 rounded-xl hover:bg-[#ffcb4d] transition-all"
+            >
+              <GraduationCap className="w-4 h-4" /> Open Atlas Academy
+            </a>
+            <Link href="/courses"
+              className="flex items-center gap-2 text-sm font-bold bg-[#0a1628] text-white px-5 py-2.5 rounded-xl hover:bg-[#1a3a6b] transition-all">
+              <BookOpen className="w-4 h-4" /> Browse More
+            </Link>
+          </div>
         </div>
 
         {enrollments.length === 0 ? (
@@ -73,10 +83,20 @@ export default function MyCoursesPage() {
             <GraduationCap className="w-14 h-14 text-slate-200 mx-auto mb-4" />
             <p className="font-bold text-slate-500 text-lg">No courses yet</p>
             <p className="text-slate-400 text-sm mt-1 mb-6">Start learning from expert-led tax & finance courses</p>
-            <Link href="/courses"
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-[#ffbe24] to-[#ffbe24] text-[#0a1628] font-black px-6 py-3 rounded-xl hover:shadow-lg transition-all">
-              <BookOpen className="w-4 h-4" /> Explore Courses
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="https://academy.taxcomppro.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-[#ffbe24] text-[#0a1628] font-black px-6 py-3 rounded-xl hover:bg-[#ffcb4d] hover:shadow-lg transition-all"
+              >
+                <GraduationCap className="w-4 h-4" /> Open Atlas Academy
+              </a>
+              <Link href="/courses"
+                className="inline-flex items-center gap-2 bg-[#0a1628] text-white font-bold px-6 py-3 rounded-xl hover:bg-[#1a3a6b] transition-all">
+                <BookOpen className="w-4 h-4" /> Explore Courses
+              </Link>
+            </div>
           </div>
         ) : (
           <>

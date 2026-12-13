@@ -12,6 +12,7 @@ const paths = {
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
   edit: "m14 5 5 5M3 21l5-1L21 7l-5-5L3 15v6Z",
   grid: "M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z",
+  academy: "M22 10 12 5 2 10l10 5 10-5Zm0 0v6M6 12v5c3 2.5 9 2.5 12 0v-5",
   arrow: "M5 12h14m-6-6 6 6-6 6",
 } as const;
 export type FeedIconName = keyof typeof paths;

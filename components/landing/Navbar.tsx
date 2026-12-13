@@ -41,6 +41,8 @@ import {
 import "./navbar.css";
 import { SiteSearch } from "./SiteSearch";
 
+const ACADEMY_URL = "https://academy.taxcomppro.com/";
+
 const groups = [
   {
     label: "Pros",
@@ -91,6 +93,12 @@ const groups = [
         href: "/pro-marketing",
         icon: Rocket01Icon,
         description: "Grow your presence",
+      },
+      {
+        label: "Atlas Academy",
+        href: ACADEMY_URL,
+        icon: BookOpen01Icon,
+        description: "Access your purchased courses",
       },
       { label: "Tools", href: "/tools", icon: Rocket01Icon, description: "Coming soon" },
       {
@@ -294,9 +302,13 @@ export default function Navbar() {
   const home = user ? "/feed" : "/";
   const accountLinks =
     storeUser?.role === "ADMIN"
-      ? [{ label: "Admin panel", href: "/admin", icon: Shield01Icon }]
+      ? [
+          { label: "Admin panel", href: "/admin", icon: Shield01Icon },
+          { label: "My Academy Courses", href: ACADEMY_URL, icon: BookOpen01Icon },
+        ]
       : [
           { label: "My profile", href: "/profile", icon: UserCircleIcon },
+          { label: "My Academy Courses", href: ACADEMY_URL, icon: BookOpen01Icon },
           {
             label: "My listings",
             href: "/marketplace?mine=true",
@@ -332,7 +344,7 @@ export default function Navbar() {
           )}
         </div>
         {accountLinks.map((item) => (
-          <Link
+          <SiteLink
             key={item.href}
             href={item.href}
             className="site-account-link"
@@ -340,7 +352,7 @@ export default function Navbar() {
           >
             <item.icon size={17} />
             {item.label}
-          </Link>
+          </SiteLink>
         ))}
         <button
           className="site-signout"
@@ -397,6 +409,10 @@ export default function Navbar() {
               Home
             </Link>
             <Link href="/courses" className="site-nav-link" aria-current={pathname.startsWith("/courses") ? "page" : undefined}>Courses</Link>
+            <SiteLink href={ACADEMY_URL} className="site-nav-link">
+              <BookOpen01Icon size={16} />
+              My Academy
+            </SiteLink>
             <Link href="/toolkits" className="site-nav-link" aria-current={pathname.startsWith("/toolkits") ? "page" : undefined}>Toolkits</Link>
             <Link href="/marketplace" className="site-nav-link" aria-current={pathname.startsWith("/marketplace") ? "page" : undefined}><ShoppingBag01Icon size={16} />Marketplace</Link>
             {groups.map((group) => (
@@ -586,6 +602,11 @@ export default function Navbar() {
                 <ArrowRight01Icon size={16} />
               </Link>
               <Link href="/courses" onClick={closeMenus}><BookOpen01Icon size={20} />Courses<ArrowRight01Icon size={16} /></Link>
+              <SiteLink href={ACADEMY_URL} onClick={closeMenus}>
+                <BookOpen01Icon size={20} />
+                My Academy Courses
+                <ArrowRight01Icon size={16} />
+              </SiteLink>
               <Link href="/toolkits" onClick={closeMenus}><ComputerIcon size={20} />Toolkits<ArrowRight01Icon size={16} /></Link>
               <Link href="/marketplace" onClick={closeMenus}>
                 <ShoppingBag01Icon size={20} />

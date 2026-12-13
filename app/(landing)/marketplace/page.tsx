@@ -43,6 +43,7 @@ import { AlertCircle } from "lucide-react";
 
 
 const MK_GRID_OPTIONS: GridViewType[] = ["grid-4", "grid-3", "grid-2"];
+const ACADEMY_URL = "https://academy.taxcomppro.com/";
 
 type Category = "ALL" | "SERVICE" | "PRODUCT" | "NETWORK" | "TRAINING";
 type Price = "all" | "free" | "under100" | "100plus";
@@ -800,6 +801,11 @@ function MarketplaceContent() {
             )}
           </button>
 
+          <a href={ACADEMY_URL} target="_blank" rel="noopener noreferrer">
+            <School01Icon size={21} />
+            <span>My Academy Courses</span>
+          </a>
+
           {canSell && (
             <>
               <button
@@ -848,9 +854,19 @@ function MarketplaceContent() {
                 <h1>My Purchases</h1>
                 <p>Access your purchased services, downloadable tools, courses, and resources.</p>
               </div>
-              <button onClick={() => setView("discover")} className="mk-primary">
-                <ShoppingBag01Icon size={18} /> Browse Marketplace
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={ACADEMY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--mk-line)] bg-[var(--mk-panel)] px-4 py-3 text-sm font-bold hover:border-[#ffbe24] transition-colors"
+                >
+                  <School01Icon size={18} /> My Academy Courses
+                </a>
+                <button onClick={() => setView("discover")} className="mk-primary">
+                  <ShoppingBag01Icon size={18} /> Browse Marketplace
+                </button>
+              </div>
             </header>
 
             {!authed ? (
@@ -1083,7 +1099,16 @@ function MarketplaceContent() {
                 <h1>Your next opportunity.</h1>
                 <p>Explore services, products, courses, and networks from tax professionals.</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={ACADEMY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-[10px] border border-[var(--mk-line)] bg-[var(--mk-panel)] px-4 py-2.5 text-sm font-bold hover:border-[#ffbe24] transition-colors"
+                >
+                  <School01Icon size={17} />
+                  <span>My Academy</span>
+                </a>
                 <MarketplaceCartButton />
                 <Link href={createHref} className="mk-primary">
                   <Add01Icon size={18} />
