@@ -69,6 +69,17 @@ export async function proxy(request: NextRequest) {
   try { pathname = decodeURIComponent(request.nextUrl.pathname); }
   catch { return NextResponse.json({ error: "Invalid request path" }, { status: 400 }); }
 
+  // Activate only after confirming the replacement workflows. Never redirect API calls or form posts.
+  if (process.env.STANDALONE_ADMIN_REDIRECT === "1" && ["GET", "HEAD"].includes(request.method)
+      && /^\/admin(?:\/[A-Za-z0-9_-]+)*\/?$/.test(pathname)) {
+    const destination = new URL("https://admin.taxcomppro.com/")
+    destination.searchParams.set("suite", "tax")
+    destination.searchParams.set("panel", pathname.slice(7).replace(/\/$/, "") || "home")
+    const tab = request.nextUrl.searchParams.get("tab")
+    if (pathname === "/admin/content" && (tab === "forums" || tab === "networks")) destination.searchParams.set("tab", tab)
+    return NextResponse.redirect(destination, { status: 307, headers: { "Cache-Control": "no-store" } })
+  }
+
   // Email sign-up must go through /api/auth/otp/verify, which only creates the account
   // after the emailed code is accepted. Blocking better-auth's public sign-up endpoint
   // stops that check being skipped. The OTP route calls auth.api.signUpEmail in-process,
