@@ -395,12 +395,38 @@ function PurchaseCard({ p }: { p: MarketplacePurchase }) {
 function MyListingCard({
   listing: l,
   onDelete,
+  onSaved,
+  startEditing,
   deleting,
 }: {
   listing: MyListing;
   onDelete: (id: string) => void;
+  onSaved: (listing: MyListing) => void;
+  startEditing: boolean;
   deleting: boolean;
 }) {
+  const [editing, setEditing] = useState(startEditing);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const price = String(form.get("price") ?? "");
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/seller/listings/${l.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: form.get("title"), description: form.get("description"), category: form.get("category"), price: price === "" ? null : Number(price) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to save listing");
+      onSaved(data);
+      setEditing(false);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to save listing");
+    } finally { setSaving(false); }
+  }
   const category = categories.find((c) => c.value === l.category) ?? categories[0];
   const Icon = category.icon;
   const status = l.status.toLowerCase();
@@ -446,7 +472,16 @@ function MyListingCard({
             {new Date(l.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
           </span>
         </div>
+        {editing && <form onSubmit={save} className="grid gap-3 p-3 border rounded-xl">
+          <label>Title<input className="block w-full border rounded-lg p-2" name="title" defaultValue={l.title} required maxLength={200}/></label>
+          <label>Description<textarea className="block w-full border rounded-lg p-2" name="description" defaultValue={l.description} rows={5} maxLength={20000}/></label>
+          <label>Category<select className="block w-full border rounded-lg p-2" name="category" defaultValue={l.category}>{categories.filter(c=>c.value!=="ALL").map(c=><option value={c.value} key={c.value}>{c.label}</option>)}</select></label>
+          <label>Price (USD)<input className="block w-full border rounded-lg p-2" name="price" type="number" min="0" step="0.01" defaultValue={l.price??""}/></label>
+          {error && <p role="alert" className="text-red-600">{error}</p>}
+          <div className="mk-card-actions"><button type="button" disabled={saving} className="mk-card-action-btn secondary" onClick={()=>setEditing(false)}>Cancel</button><button disabled={saving} className="mk-card-action-btn secondary">{saving?"Saving…":"Save listing"}</button></div>
+        </form>}
         <div className="mk-card-actions">
+          {!editing && <button className="mk-card-action-btn secondary" onClick={()=>{setError("");setEditing(true)}}>Edit</button>}
           <Link href={`/${l.slug || l.id}`} target="_blank" className="mk-card-action-btn secondary">
             View <ArrowRight01Icon size={15} />
           </Link>
@@ -1059,6 +1094,8 @@ function MarketplaceContent() {
                         key={l.id}
                         listing={l}
                         onDelete={handleDeleteListing}
+                        onSaved={updated=>setMyListings(old=>old.map(item=>item.id===updated.id?updated:item))}
+                        startEditing={params.get("edit")===l.id}
                         deleting={deletingId === l.id}
                       />
                     ))}
