@@ -298,6 +298,7 @@ function ListingRow({ l, onDelete }: { l: Listing; onDelete: (id: string) => voi
       </div>
 
       <div className="flex items-center gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Link href={`/marketplace?view=listings&edit=${encodeURIComponent(l.id)}`} className="p-2 rounded-lg hover:bg-slate-200 transition-colors text-xs font-semibold">Edit</Link>
         <Link href={`/${slugOrId}`} target="_blank"
           className="p-2 rounded-lg hover:bg-slate-200 transition-colors" title="View">
           <ExternalLink className="w-3.5 h-3.5 text-slate-500" />

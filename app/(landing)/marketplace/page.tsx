@@ -396,14 +396,16 @@ function MyListingCard({
   listing: l,
   onDelete,
   onSaved,
+  startEditing,
   deleting,
 }: {
   listing: MyListing;
   onDelete: (id: string) => void;
   onSaved: (listing: MyListing) => void;
+  startEditing: boolean;
   deleting: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -1093,6 +1095,7 @@ function MarketplaceContent() {
                         listing={l}
                         onDelete={handleDeleteListing}
                         onSaved={updated=>setMyListings(old=>old.map(item=>item.id===updated.id?updated:item))}
+                        startEditing={params.get("edit")===l.id}
                         deleting={deletingId === l.id}
                       />
                     ))}
