@@ -73,6 +73,16 @@ export default function RootLayout({
         data-domain=".taxcomppro.com"
         strategy="afterInteractive"
       />
+      <Script id="google-tag-manager-init" strategy="afterInteractive">
+        {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+      </Script>
+      <Script
+        id="google-tag-manager"
+        src="https://www.googletagmanager.com/gtm.js?id=GTM-PPRW6MP3"
+        strategy="afterInteractive"
+      />
     </html>
   );
 }
